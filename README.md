@@ -443,3 +443,113 @@ class Program
     }
 }
 ```
+
+## EventBus
+
+`EventBus` (`src/Services/Events/EventBus.cs`) is an in-process pub/sub bus. Publishers and subscribers do not reference each other: a publisher calls `Publish` or `PublishAsync` with an event object, and every handler subscribed to that event type is invoked. Events are matched by the type's simple name (`typeof(TEvent).Name`).
+
+The bus also keeps a bounded in-memory log of published events (default 1000 entries, oldest dropped first), which can be read with `GetEventLog` and `GetStatistics`.
+
+### Built-in event types
+
+- `QueryExecutedEvent` - query execution result (`QueryId`, `OperationName`, `DurationMs`, `ErrorCount`, `Success`)
+- `SchemaModifiedEvent` - schema change (`SchemaName`, `ModificationType`, `Details`)
+- `CacheEvent` - cache access (`Key`, `Operation`, `Hit`)
+
+All of them derive from the abstract `Event` base class (`Id`, `Timestamp`, `Source`, `Metadata`). Custom events can derive from `Event` or be any reference type.
+
+### Usage Example
+
+```csharp
+using GraphQLEngine.Services.Events;
+
+// The bus is resolved from DI (registered by AddGraphQLEngine) or created directly.
+var eventBus = new EventBus(logger, maxLogSize: 500);
+
+// Synchronous subscriber
+eventBus.Subscribe<QueryExecutedEvent>(e =>
+{
+    Console.WriteLine($"{e.OperationName} took {e.DurationMs} ms, success={e.Success}");
+});
+
+// Asynchronous subscriber
+eventBus.SubscribeAsync<SchemaModifiedEvent>(async e =>
+{
+    await auditStore.SaveAsync(e.SchemaName, e.ModificationType);
+});
+
+// Publishing
+eventBus.Publish(new QueryExecutedEvent
+{
+    QueryId = "q-1",
+    OperationName = "GetUsers",
+    DurationMs = 12,
+    Success = true
+});
+
+await eventBus.PublishAsync(new SchemaModifiedEvent
+{
+    SchemaName = "Users",
+    ModificationType = "FieldAdded"
+});
+
+// Diagnostics
+int subscribers = eventBus.GetSubscriberCount<QueryExecutedEvent>();
+List<EventLog> recent = eventBus.GetEventLog(limit: 10);
+EventBusStatistics stats = eventBus.GetStatistics();
+
+// Remove all handlers for an event type
+eventBus.Unsubscribe<QueryExecutedEvent>();
+```
+
+### Behavior notes
+
+- `Publish` only invokes synchronous (`Action<TEvent>`) handlers and `PublishAsync` only invokes asynchronous (`Func<TEvent, Task>`) handlers. Subscribe with the method that matches how you publish.
+- `Publish` collects exceptions from handlers, logs them, and throws an `AggregateException` after all handlers have run.
+- `PublishAsync` logs handler exceptions and does not rethrow them.
+- Every published event is stored in the log, including events with no subscribers.
+- `Unsubscribe<TEvent>()` removes all handlers for that event type. `Dispose()` clears subscriptions and the log.
+- The bus does not synchronize access to its internal dictionary and list. Use it from one thread at a time, or add external locking.
+
+## LruCacheStore
+
+`LruCacheStore<TKey, TValue>` is the default `ICacheStore<TKey, TValue>` implementation. It holds at most `maxEntries` entries and evicts the least recently used one when the limit is reached. An optional time-to-live (TTL) expires each entry a fixed period after it was written. Operations are O(1) (dictionary plus linked list) and thread-safe through a single lock.
+
+The engine uses it for small, hot caches such as the persisted-query hash index and the parsed-document cache. Use it directly when you need the same bounded behaviour in your own code.
+
+### Usage Example
+
+```csharp
+using GraphQLEngine.Services.Caching;
+
+// Keep at most 500 entries, each valid for 10 minutes after it was written.
+// Keys are compared case-insensitively.
+var cache = new LruCacheStore<string, string>(
+    maxEntries: 500,
+    timeToLive: TimeSpan.FromMinutes(10),
+    keyComparer: StringComparer.OrdinalIgnoreCase);
+
+// Read or compute a value. The factory runs outside the lock.
+var schema = cache.GetOrAdd("schema-v1", key => BuildSchemaText(key));
+
+// Read directly
+if (cache.TryGet("schema-v1", out var cached))
+{
+    Console.WriteLine(cached);
+}
+
+// Remove one entry, or purge all expired entries
+cache.Remove("schema-v1");
+var evicted = cache.RemoveExpired(); // returns 0 when no TTL is configured
+
+// Inspect state
+Console.WriteLine($"{cache.Count} of {cache.MaxEntries} entries");
+```
+
+### Notes
+
+- Constructor arguments: `maxEntries` must be positive, and `timeToLive` must be positive when given. Otherwise an `ArgumentOutOfRangeException` is thrown.
+- `TryGet` and `GetOrAdd` refresh an entry's recency. `Set` on an existing key replaces the value and resets its TTL clock.
+- Expired entries are dropped lazily on access. Call `RemoveExpired()` to reclaim memory for entries nobody reads again.
+- `GetOrAdd` does not lock around the factory, so under contention the factory may run more than once for the same key. The last write wins.
+- `Snapshot()` returns the non-expired values at the moment of the call.
