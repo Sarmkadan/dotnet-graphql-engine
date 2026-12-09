@@ -22,9 +22,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Include all source files but explicitly exclude benchmarks, examples and tests -->
+    <!-- Include all source files but explicitly exclude build output (bin/obj, which holds generated AssemblyInfo),
+         benchmarks, examples and tests -->
     <Compile Include="**/*.cs"
-             Exclude="benchmarks/**/*.cs;examples/**/*.cs;tests/**/*.cs" />
+             Exclude="bin/**/*.cs;obj/**/*.cs;benchmarks/**/*.cs;examples/**/*.cs;tests/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup>
