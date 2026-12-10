@@ -37,7 +37,7 @@ namespace GraphQLEngine.Tests
 
             // Assert
             json.Should().Contain("\n"); // formatted JSON contains line breaks
-            json.Should().Contain("\"isGenericType\":true");
+            json.Should().Contain("\"isGenericType\": true"); // indented output separates key and value
         }
 
         [Fact]
@@ -67,15 +67,26 @@ namespace GraphQLEngine.Tests
         }
 
         [Fact]
-        public void FromJson_NullOrWhiteSpace_ReturnsNull()
+        public void FromJson_NullInput_ThrowsArgumentNullException()
         {
             // Arrange
             string nullJson = null!;
+
+            // Act
+            Action act = () => ReflectionHelperJsonExtensions.FromJson(nullJson);
+
+            // Assert
+            act.Should().Throw<ArgumentNullException>();
+        }
+
+        [Fact]
+        public void FromJson_EmptyOrWhiteSpace_ReturnsNull()
+        {
+            // Arrange
             string emptyJson = "";
             string whitespaceJson = "   \t\n  ";
 
             // Act & Assert
-            ReflectionHelperJsonExtensions.FromJson(nullJson).Should().BeNull();
             ReflectionHelperJsonExtensions.FromJson(emptyJson).Should().BeNull();
             ReflectionHelperJsonExtensions.FromJson(whitespaceJson).Should().BeNull();
         }

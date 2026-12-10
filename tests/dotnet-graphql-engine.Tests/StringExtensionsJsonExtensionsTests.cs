@@ -56,8 +56,8 @@ namespace GraphQLEngine.Tests
             // Act
             var json = StringExtensionsJsonExtensions.ToJson(value, indented: true);
 
-            // Assert
-            Assert.Contains("\n", json);
+            // Assert - a scalar string has no structure to indent, so the output is unchanged
+            Assert.Equal("\"indented\"", json);
         }
 
         [Fact]

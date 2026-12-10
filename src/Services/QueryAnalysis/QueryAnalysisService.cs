@@ -61,11 +61,11 @@ sealed public class QueryAnalysisService
                 ? query.RootSelectedFields
                 : ParseQueryStringToFields(query.QueryString);
 
-            // Calculate max depth and field count from the structured query fields
+            // Calculate max depth from the structured query fields
             analysis.MaxDepth = CalculateMaxDepth(fields);
-            analysis.FieldCount = CalculateFieldCount(fields);
 
-            // Calculate complexity score using the hierarchical structure
+            // Calculate complexity score and field count using the hierarchical structure.
+            // RecordFieldComplexity increments FieldCount, so it must not be assigned separately here.
             CalculateComplexityScore(fields, analysis, 1);
 
             // Determine complexity level
@@ -109,8 +109,8 @@ sealed public class QueryAnalysisService
             // Base complexity for each field
             var fieldComplexity = 1; 
 
-            // Record complexity for the current field
-            analysis.RecordFieldComplexity(field.Name, fieldComplexity);
+            // Record complexity for the current field, keyed by its response name (alias if present)
+            analysis.RecordFieldComplexity(field.Alias ?? field.Name, fieldComplexity);
 
             // Recursively calculate complexity for nested fields
             if (field.Fields.Any())
@@ -131,19 +131,6 @@ sealed public class QueryAnalysisService
         }
 
         return fields.Max(f => CalculateMaxDepth(f.Fields, currentDepth + 1));
-    }
-
-    /// <summary>
-    /// Recursively calculates the total number of selected fields.
-    /// </summary>
-    private int CalculateFieldCount(IReadOnlyList<QueryField> fields)
-    {
-        if (!fields.Any())
-        {
-            return 0;
-        }
-
-        return fields.Count + fields.Sum(f => CalculateFieldCount(f.Fields));
     }
 
     // -------------------------------------------------------------------------
@@ -229,9 +216,11 @@ sealed public class QueryAnalysisService
             SkipWs(s, ref pos);
 
             string fieldName;
+            string? alias = null;
             if (pos < s.Length && s[pos] == ':')
             {
                 pos++; SkipWs(s, ref pos);
+                alias = nameOrAlias;
                 fieldName = pos < s.Length ? ReadIdent(s, ref pos) : nameOrAlias;
                 SkipWs(s, ref pos);
             }
@@ -255,7 +244,7 @@ sealed public class QueryAnalysisService
             IReadOnlyList<QueryField> nested = Array.Empty<QueryField>();
             if (pos < s.Length && s[pos] == '{') { pos++; nested = ParseSelectionSet(s, ref pos); }
 
-            fields.Add(new QueryField(fieldName, fields: nested));
+            fields.Add(new QueryField(fieldName, alias: alias, fields: nested));
         }
 
         return fields.AsReadOnly();

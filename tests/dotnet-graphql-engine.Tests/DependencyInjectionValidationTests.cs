@@ -34,7 +34,7 @@ public sealed class DependencyInjectionValidationTests
     public void Validate_GraphQLEngineOptions_ThrowsArgumentNullException_WhenNull()
     {
         GraphQLEngineOptions? options = null;
-        Assert.Throws<ArgumentNullException>(() => options!.Validate());
+        Assert.Throws<ArgumentNullException>(() => DependencyInjectionValidation.Validate(options!));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class DependencyInjectionValidationTests
     public void Validate_DotnetGraphqlEngineOptions_ThrowsArgumentNullException_WhenNull()
     {
         DotnetGraphqlEngineOptions? options = null;
-        Assert.Throws<ArgumentNullException>(() => options!.Validate());
+        Assert.Throws<ArgumentNullException>(() => DependencyInjectionValidation.Validate(options!));
     }
 
     [Fact]

@@ -33,8 +33,10 @@ public static class GraphQLExceptionJsonExtensions
 	{
 		ArgumentNullException.ThrowIfNull(value);
 
-		var options = JsonOptions;
-		options.WriteIndented = indented;
+		// Never mutate the shared JsonOptions: once it has been used it is read-only.
+		var options = indented
+			? new JsonSerializerOptions(JsonOptions) { WriteIndented = true }
+			: JsonOptions;
 
 		return JsonSerializer.Serialize(value, options);
 	}

@@ -113,7 +113,7 @@ public class EventExtensionsTests
         var ev = new TestEvent(DateTime.UtcNow);
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => ev.AddMetadataEntry(null!, "value"));
+        Assert.Throws<ArgumentNullException>(() => ev.AddMetadataEntry(null!, "value"));
         Assert.Throws<ArgumentException>(() => ev.AddMetadataEntry(string.Empty, "value"));
     }
 
@@ -158,7 +158,7 @@ public class EventExtensionsTests
         var ev = new TestEvent(DateTime.UtcNow);
 
         // Act & Assert
-        Assert.Throws<ArgumentException>(() => ev.GetMetadataEntry(null!));
+        Assert.Throws<ArgumentNullException>(() => ev.GetMetadataEntry(null!));
         Assert.Throws<ArgumentException>(() => ev.GetMetadataEntry(string.Empty));
     }
 }

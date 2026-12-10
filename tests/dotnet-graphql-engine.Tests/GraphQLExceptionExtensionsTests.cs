@@ -49,10 +49,10 @@ public class GraphQLExceptionExtensionsTests
         var json = ex.SerializeExtensions();
 
         Assert.False(string.IsNullOrEmpty(json));
-        var dict = JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+        var dict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
         Assert.NotNull(dict);
-        Assert.Equal("value1", dict!["key1"]);
-        Assert.Equal(42L, dict!["key2"]);
+        Assert.Equal("value1", dict!["key1"].GetString());
+        Assert.Equal(42, dict!["key2"].GetInt32());
     }
 
     [Fact]

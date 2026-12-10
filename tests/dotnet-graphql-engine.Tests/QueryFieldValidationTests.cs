@@ -117,17 +117,10 @@ public class QueryFieldValidationTests
     }
 
     [Fact]
-    public void Validate_FieldWithInvalidArgumentName_ReturnsError()
+    public void QueryArgument_WithWhitespaceName_ThrowsArgumentException()
     {
-        // Arrange
-        var arg = new QueryArgument("  ", 1); // whitespace name
-        var field = new QueryField("user", arguments: new[] { arg });
-
-        // Act
-        var errors = field.Validate();
-
-        // Assert
-        Assert.Contains("QueryField.Arguments[].Name cannot be null, empty, or whitespace.", errors);
+        // Invalid argument names are rejected at construction, so they never reach QueryField.Validate().
+        Assert.Throws<ArgumentException>(() => new QueryArgument("  ", 1));
     }
 
     [Fact]

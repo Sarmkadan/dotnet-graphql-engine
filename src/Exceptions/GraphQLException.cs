@@ -4,6 +4,8 @@
 // CTO & Software Architect
 // =============================================================================
 
+using System.Text.Json.Serialization;
+
 namespace GraphQLEngine.Exceptions;
 
 /// <summary>
@@ -14,6 +16,7 @@ public class GraphQLException : Exception
     public string? ErrorCode { get; set; }
     public Dictionary<string, object> Extensions { get; set; } = new();
 
+    [JsonConstructor]
     public GraphQLException(string message) : base(message)
     {
     }

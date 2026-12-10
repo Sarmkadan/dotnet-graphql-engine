@@ -209,7 +209,8 @@ public static class EnumHelper
 
         foreach (var value in allValues)
         {
-            if (HasFlag(combined, value))
+            // A zero-valued member (e.g. None) is always "contained" by HasFlag, so skip it.
+            if (!EqualityComparer<T>.Default.Equals(value, default) && HasFlag(combined, value))
                 result.Add(value);
         }
 

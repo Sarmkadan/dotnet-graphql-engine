@@ -43,17 +43,10 @@ public static class DependencyInjection
         }
 
         // Validate options (both option types share the same validator logic)
-        services.AddSingleton<IValidateOptions<GraphQLEngineOptions>>(provider =>
-        {
-            var options = provider.GetRequiredService<IOptions<GraphQLEngineOptions>>();
-            return new GraphQLEngineOptionsValidator(options);
-        });
-
-        services.AddSingleton<IValidateOptions<DotnetGraphqlEngineOptions>>(provider =>
-        {
-            var options = provider.GetRequiredService<IOptions<DotnetGraphqlEngineOptions>>();
-            return new DotnetGraphqlEngineOptionsValidator(options);
-        });
+        // Validators must not depend on IOptions<T>: IOptions<T> itself resolves all IValidateOptions<T>,
+        // so such a dependency creates a resolution cycle.
+        services.AddSingleton<IValidateOptions<GraphQLEngineOptions>, GraphQLEngineOptionsValidator>();
+        services.AddSingleton<IValidateOptions<DotnetGraphqlEngineOptions>, DotnetGraphqlEngineOptionsValidator>();
 
         // -----------------------------------------------------------------
         // Repository registration
@@ -172,10 +165,6 @@ public static class ServiceCollectionExtensions
 /// </summary>
 internal sealed class GraphQLEngineOptionsValidator : IValidateOptions<GraphQLEngineOptions>
 {
-    private readonly IOptions<GraphQLEngineOptions> _options;
-
-    public GraphQLEngineOptionsValidator(IOptions<GraphQLEngineOptions> options) => _options = options;
-
     public ValidateOptionsResult Validate(string? name, GraphQLEngineOptions options)
     {
         var errors = options.Validate();
@@ -188,10 +177,6 @@ internal sealed class GraphQLEngineOptionsValidator : IValidateOptions<GraphQLEn
 /// </summary>
 internal sealed class DotnetGraphqlEngineOptionsValidator : IValidateOptions<DotnetGraphqlEngineOptions>
 {
-    private readonly IOptions<DotnetGraphqlEngineOptions> _options;
-
-    public DotnetGraphqlEngineOptionsValidator(IOptions<DotnetGraphqlEngineOptions> options) => _options = options;
-
     public ValidateOptionsResult Validate(string? name, DotnetGraphqlEngineOptions options)
     {
         var errors = options.Validate();

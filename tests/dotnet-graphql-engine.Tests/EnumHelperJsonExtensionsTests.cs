@@ -121,8 +121,8 @@ namespace GraphQLEngine.Tests
 
             // Assert
             succeeded.Should().BeFalse();
-            // FluentAssertions does not have BeNull for nullable enums; use xUnit Assert
-            Assert.Null(value);
+            // Enum value types cannot be null; on failure the out value is default(TEnum).
+            Assert.Equal(default(TestEnum), value);
         }
 
         [Fact]

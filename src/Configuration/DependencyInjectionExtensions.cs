@@ -162,10 +162,11 @@ public static class DependencyInjectionExtensions
     /// Adds GraphQL engine services with custom schema stitching configuration.
     /// </summary>
     /// <param name="services">The <see cref="IServiceCollection"/> to add services to.</param>
-    /// <param name="schemaName">Name for the schema stitching configuration. Defaults to "default".</param>
+    /// <param name="schemaName">Name for the schema stitching configuration. Leading and trailing whitespace is trimmed. Defaults to "default".</param>
     /// <returns>The same <see cref="IServiceCollection"/> instance for method chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="services"/> is <see langword="null"/></exception>
     /// <exception cref="ArgumentNullException"><paramref name="schemaName"/> is <see langword="null"/></exception>
+    /// <exception cref="ArgumentException"><paramref name="schemaName"/> is empty or contains only whitespace.</exception>
     /// <example>
     /// <code>
     /// services.AddGraphQLEngineWithSchemaStitching("my-schema");
@@ -178,10 +179,16 @@ public static class DependencyInjectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(schemaName);
 
+        var trimmedName = schemaName.Trim();
+        if (trimmedName.Length == 0)
+        {
+            throw new ArgumentException("Schema name cannot be empty or whitespace.", nameof(schemaName));
+        }
+
         services.AddGraphQLEngine();
 
         // Re-register schema stitching with custom name
-        services.AddSingleton<SchemaStitchingConfig>(_ => new SchemaStitchingConfig(schemaName));
+        services.AddSingleton<SchemaStitchingConfig>(_ => new SchemaStitchingConfig(trimmedName));
 
         return services;
     }
